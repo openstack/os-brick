@@ -43,7 +43,8 @@ class RemoteFsClient(executor.Executor):
             'glusterfs': 'glusterfs',
             'vzstorage': 'vzstorage',
             'quobyte': 'quobyte',
-            'scality': 'scality'
+            'scality': 'scality',
+            'infoscale': 'infoscale',
         }
 
         if mount_type not in mount_type_to_option_prefix:
@@ -284,3 +285,17 @@ class VZStorageRemoteFSClient(RemoteFsClient):
 
         self._execute(*mnt_cmd, root_helper=self._root_helper,
                       run_as_root=True, check_exit_code=0)
+
+
+class InfoScaleRemoteFsClient(RemoteFsClient):
+    """Client for exports of the InfoScale cluster file system.
+
+    InfoScale exports are NFS shares, so they are mounted like the 'nfs'
+    mount type, using the infoscale_mount_point_base and
+    infoscale_mount_options parameters.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._mount_type = 'nfs'
+        self._check_nfs_options()

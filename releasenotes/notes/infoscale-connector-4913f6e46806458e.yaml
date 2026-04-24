@@ -1,0 +1,9 @@
+---
+features:
+  - |
+    InfoScale connector: new os-brick connector for volumes of the
+    InfoScale Cinder driver. Volumes are files on an InfoScale cluster file
+    system. On hosts outside the cluster the connector NFS-mounts the
+    exported share under the directory given by the
+    ``infoscale_mount_point_base`` parameter. Only x86_64 compute hosts are
+    supported, so the connector is not available on s390x or ppc64 hosts.

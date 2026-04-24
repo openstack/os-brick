@@ -265,6 +265,11 @@ class ConnectorTestCase(test_base.TestCase):
             arch='x86_64')
         self.assertEqual("RemoteFsConnector", obj.__class__.__name__)
 
+        obj = connector.InitiatorConnector.factory(
+            'infoscale', None, infoscale_mount_point_base='/mnt/test',
+            arch='x86_64')
+        self.assertEqual("InfoScaleConnector", obj.__class__.__name__)
+
         self.assertRaises(exception.InvalidConnectorProtocol,
                           connector.InitiatorConnector.factory,
                           "bogus", None)
