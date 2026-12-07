@@ -12,3 +12,4 @@ doc8>=0.8.1 # Apache-2.0
 fixtures>=3.0.0 # Apache-2.0/BSD
 bandit>=1.7.0,<1.8.0 # Apache-2.0
 mypy~=2.3.0 # MIT
+oslo.service[threading]>=4.6.0 # Apache-2.0
