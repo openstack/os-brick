@@ -43,6 +43,7 @@ unix_connector_list = [
     ('os_brick.initiator.connectors.fibre_channel_ppc64.'
      'FibreChannelConnectorPPC64'),
     'os_brick.initiator.connectors.remotefs.RemoteFsConnector',
+    'os_brick.initiator.connectors.infoscale.InfoScaleConnector',
     'os_brick.initiator.connectors.rbd.RBDConnector',
     'os_brick.initiator.connectors.local.LocalConnector',
     'os_brick.initiator.connectors.gpfs.GPFSConnector',
@@ -71,6 +72,8 @@ _connector_mapping_linux = {
         'os_brick.initiator.connectors.remotefs.RemoteFsConnector',
     initiator.VZSTORAGE:
         'os_brick.initiator.connectors.remotefs.RemoteFsConnector',
+    initiator.INFOSCALE:
+        'os_brick.initiator.connectors.infoscale.InfoScaleConnector',
 
     initiator.ISCSI:
         'os_brick.initiator.connectors.iscsi.ISCSIConnector',
@@ -247,7 +250,7 @@ class InitiatorConnector(object):
         # set any special kwargs needed by connectors
         if protocol in (initiator.NFS, initiator.GLUSTERFS,
                         initiator.SCALITY, initiator.QUOBYTE,
-                        initiator.VZSTORAGE):
+                        initiator.VZSTORAGE, initiator.INFOSCALE):
             kwargs.update({'mount_type': protocol.lower()})
         elif protocol == initiator.ISER:
             kwargs.update({'transport': 'iser'})

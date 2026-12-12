@@ -37,7 +37,7 @@ class RemoteFsConnector(base.BaseLinuxConnector):
         if conn:
             mount_point_base = conn.get('mount_point_base')
             if mount_type_lower in ('nfs', 'glusterfs', 'scality',
-                                    'quobyte', 'vzstorage'):
+                                    'quobyte', 'vzstorage', 'infoscale'):
                 kwargs[mount_type_lower + '_mount_point_base'] = (
                     kwargs.get(mount_type_lower + '_mount_point_base') or
                     mount_point_base)
@@ -50,6 +50,8 @@ class RemoteFsConnector(base.BaseLinuxConnector):
             cls = remotefs.ScalityRemoteFsClient
         elif mount_type_lower == 'vzstorage':
             cls = remotefs.VZStorageRemoteFSClient
+        elif mount_type_lower == 'infoscale':
+            cls = remotefs.InfoScaleRemoteFsClient
         else:
             cls = remotefs.RemoteFsClient
         self._remotefsclient = cls(mount_type, root_helper, execute=execute,

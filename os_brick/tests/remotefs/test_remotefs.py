@@ -151,6 +151,9 @@ class RemoteFsClientTestCase(base.TestCase):
     def test_no_mount_point_quobyte(self):
         self._test_no_mount_point('quobyte')
 
+    def test_no_mount_point_infoscale(self):
+        self._test_no_mount_point('infoscale')
+
     def test_invalid_fs(self):
         self.assertRaises(exception.ProtocolNotSupported,
                           remotefs.RemoteFsClient,
@@ -275,3 +278,86 @@ class ScalityRemoteFsClientTestCase(base.TestCase):
             'mkdir', '-p', '/fake', check_exit_code=0)
         mock_do_mount.assert_called_once_with(
             'sofs', '/etc/sfused.conf', '/fake')
+
+
+class InfoScaleRemoteFsClientTestCase(base.TestCase):
+    SHARE = '192.0.2.10:/infoscale/fs1'
+
+    def setUp(self):
+        super(InfoScaleRemoteFsClientTestCase, self).setUp()
+        self.mock_execute = self.mock_object(priv_rootwrap, 'execute',
+                                             return_value=None)
+
+    def _client(self, **kwargs):
+        kwargs.setdefault('infoscale_mount_point_base', '/mnt')
+        client = remotefs.InfoScaleRemoteFsClient(
+            'infoscale', root_helper='true', **kwargs)
+        self.mock_object(client, '_read_mounts', return_value={})
+        return client
+
+    def _mount_call(self, mount_point, *options):
+        return mock.call('mount', '-t', 'nfs', *options, self.SHARE,
+                         mount_point, check_exit_code=0, run_as_root=True,
+                         root_helper='true')
+
+    def test_init(self):
+        client = self._client()
+        self.assertEqual('nfs', client._mount_type)
+        self.assertEqual('/mnt', client.get_mount_base())
+        self.assertEqual({'nfs': None,
+                          'nfs_4.1': 'vers=4,minorversion=1',
+                          'nfs_4.2': 'vers=4,minorversion=2'},
+                         client._nfs_mount_type_opts)
+
+    def test_mount(self):
+        client = self._client()
+        mount_point = client.get_mount_point(self.SHARE)
+        client.mount(self.SHARE)
+        self.assertEqual(
+            [mock.call('mkdir', '-p', mount_point, check_exit_code=0),
+             self._mount_call(mount_point, '-o', 'vers=4,minorversion=2')],
+            self.mock_execute.call_args_list)
+
+    def test_mount_nfs_version_fallback(self):
+        client = self._client()
+        mount_point = client.get_mount_point(self.SHARE)
+        error = putils.ProcessExecutionError(stderr='mount.nfs: failed')
+        self.mock_execute.side_effect = [None, error, error, None]
+        client.mount(self.SHARE)
+        self.assertEqual(
+            [mock.call('mkdir', '-p', mount_point, check_exit_code=0),
+             self._mount_call(mount_point, '-o', 'vers=4,minorversion=2'),
+             self._mount_call(mount_point, '-o', 'vers=4,minorversion=1'),
+             self._mount_call(mount_point)],
+            self.mock_execute.call_args_list)
+
+    def test_mount_with_mount_options(self):
+        client = self._client(infoscale_mount_options='vers=3')
+        mount_point = client.get_mount_point(self.SHARE)
+        client.mount(self.SHARE)
+        self.assertEqual(
+            [mock.call('mkdir', '-p', mount_point, check_exit_code=0),
+             self._mount_call(mount_point, '-o', 'vers=3')],
+            self.mock_execute.call_args_list)
+
+    def test_mount_with_flags(self):
+        client = self._client()
+        mount_point = client.get_mount_point(self.SHARE)
+        client.mount(self.SHARE, ['-o', 'nolock'])
+        self.assertEqual(
+            [mock.call('mkdir', '-p', mount_point, check_exit_code=0),
+             self._mount_call(mount_point, '-o', 'vers=4,minorversion=2',
+                              '-o', 'nolock')],
+            self.mock_execute.call_args_list)
+
+    def test_mount_already_mounted(self):
+        client = self._client()
+        client._read_mounts.return_value = {
+            client.get_mount_point(self.SHARE): self.SHARE}
+        client.mount(self.SHARE)
+        self.mock_execute.assert_not_called()
+
+    def test_no_mount_point(self):
+        self.assertRaises(exception.InvalidParameterValue,
+                          remotefs.InfoScaleRemoteFsClient,
+                          'infoscale', root_helper='true')

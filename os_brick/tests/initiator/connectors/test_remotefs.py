@@ -40,6 +40,11 @@ class RemoteFsConnectorTestCase(test_connector.ConnectorTestCase):
         remotefs.RemoteFsConnector('scality', root_helper='sudo')
         self.assertEqual(1, mock_scality_remotefs_client.call_count)
 
+    @mock.patch('os_brick.remotefs.remotefs.InfoScaleRemoteFsClient')
+    def test_init_with_infoscale(self, mock_infoscale_remotefs_client):
+        remotefs.RemoteFsConnector('infoscale', root_helper='sudo')
+        self.assertEqual(1, mock_infoscale_remotefs_client.call_count)
+
     def test_get_connector_properties(self):
         props = remotefs.RemoteFsConnector.get_connector_properties(
             'sudo', multipath=True, enforce_multipath=True)
